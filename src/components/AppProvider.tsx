@@ -3,7 +3,7 @@
 import type { User } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { fetchProviders } from "@/lib/api";
+import { fetchProviders, fetchTitle } from "@/lib/api";
 import { DEFAULT_REGION } from "@/lib/regions";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import type {
@@ -174,6 +174,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
     };
   }, [region]);
+
+  // Titles added while the site ran on the demo catalogue were saved without
+  // artwork. Once live data is available, look each one up and keep its poster.
+  const live = catalog?.source === "tmdb";
+  const posterLookups = useRef(new Set<string>());
+  useEffect(() => {
+    const supabase = getSupabase();
+    if (!supabase || !live || !userId || loadedFor !== userId) return;
+    for (const item of items) {
+      const key = titleKey(item.mediaType, item.tmdbId);
+      // One lookup per title per visit; a title TMDB has no poster for stays as it is.
+      if (item.posterPath || posterLookups.current.has(`${userId}|${key}`)) continue;
+      posterLookups.current.add(`${userId}|${key}`);
+      fetchTitle(item.mediaType, item.tmdbId, region)
+        .then(async ({ title }) => {
+          const posterPath = title?.posterPath;
+          if (!posterPath) return;
+          setItems((prev) =>
+            prev.map((i) => (titleKey(i.mediaType, i.tmdbId) === key ? { ...i, posterPath } : i)),
+          );
+          // If saving fails the poster still shows now, and the next visit tries again.
+          await supabase
+            .from("watchlist_items")
+            .update({ poster_path: posterPath })
+            .eq("user_id", userId)
+            .eq("media_type", item.mediaType)
+            .eq("tmdb_id", item.tmdbId);
+        })
+        .catch(() => {});
+    }
+  }, [live, userId, loadedFor, items, region]);
 
   /**
    * Every change is shown immediately and then written to the database. Writes

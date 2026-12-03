@@ -47,7 +47,7 @@ Open http://localhost:3000.
 Without `TMDB_API_KEY` the app uses a built-in **demo catalogue** (`src/lib/sample-data.ts`):
 about 45 well-known titles with no artwork. Which service carries which title in the demo
 is illustrative, not real. The demo uses real TMDB ids, so a watchlist built in demo mode
-carries over.
+carries over; its posters are filled in the first time the list is opened with live data.
 
 Set `TMDB_API_KEY` to switch to live data: full search, posters, and current streaming
 availability per country. Get a free key at https://www.themoviedb.org/settings/api. The key
