@@ -41,6 +41,12 @@ export const SearchIcon = () => (
   </svg>
 );
 
+export const PlayIcon = ({ size = 18 }: { size?: number }) => (
+  <svg {...base} width={size} height={size} fill="currentColor" stroke="none">
+    <path d="M8 5.5v13a1 1 0 001.5.86l11-6.5a1 1 0 000-1.72l-11-6.5A1 1 0 008 5.5z" />
+  </svg>
+);
+
 export const StarIcon = ({ filled = false }: { filled?: boolean }) => (
   <svg {...base} fill={filled ? "currentColor" : "none"}>
     <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" />

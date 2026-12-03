@@ -5,11 +5,13 @@ import { useParams } from "next/navigation";
 import { backdropUrl, fetchTitle } from "@/lib/api";
 import { regionName } from "@/lib/regions";
 import type { MediaType, Provider } from "@/lib/types";
+import { titleKey } from "@/lib/types";
 import { useLoaded } from "@/lib/use-loaded";
 import { useApp } from "./AppProvider";
 import { CheckIcon, PlusIcon, StarIcon } from "./Icons";
 import { Poster } from "./Poster";
 import { ProviderChip } from "./ProviderChip";
+import { Trailers } from "./Trailers";
 
 function formatRuntime(minutes: number) {
   const hours = Math.floor(minutes / 60);
@@ -162,6 +164,9 @@ export function TitleView() {
           </section>
         </div>
       </div>
+
+      {/* Keyed by title, so moving to another title never keeps the last one's player. */}
+      <Trailers key={titleKey(title.mediaType, title.id)} title={title.title} trailers={title.trailers} />
     </article>
   );
 }

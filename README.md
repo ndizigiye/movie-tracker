@@ -6,6 +6,7 @@ and the list splits into what is **ready to watch** on your services and what is
 
 - **Watchlist** – to-watch and watched lists, favourites pinned to the top, filter by movies or series.
 - **Discover** – search, or browse what is popular on your own services.
+- **Title pages** – where to stream, rent or buy each title in your country, plus its trailers.
 - **My services** – pick your country and subscriptions.
 - **Accounts** – everyone signs in and gets their own list, synced across devices.
 
@@ -45,12 +46,12 @@ Open http://localhost:3000.
 ### Movie data
 
 Without `TMDB_API_KEY` the app uses a built-in **demo catalogue** (`src/lib/sample-data.ts`):
-about 45 well-known titles with no artwork. Which service carries which title in the demo
+about 45 well-known titles with no artwork or trailers. Which service carries which title in the demo
 is illustrative, not real. The demo uses real TMDB ids, so a watchlist built in demo mode
 carries over.
 
-Set `TMDB_API_KEY` to switch to live data: full search, posters, and current streaming
-availability per country. Get a free key at https://www.themoviedb.org/settings/api. The key
+Set `TMDB_API_KEY` to switch to live data: full search, posters, trailers, and current
+streaming availability per country. Get a free key at https://www.themoviedb.org/settings/api. The key
 stays on the server; the browser only talks to this app's `/api/*` routes.
 
 ### Supabase
