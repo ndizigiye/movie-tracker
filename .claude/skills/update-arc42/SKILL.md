@@ -1,7 +1,6 @@
 ---
 name: update-arc42
 description: Update the arc42 architecture documentation in docs/architecture/ so it matches the current state of the codebase, using one parallel subagent per arc42 section. Use this whenever the user asks to update, refresh, sync, regenerate or create the architecture documentation or arc42 docs, asks whether the architecture docs are still accurate, or has just finished a change that alters structure, dependencies, the data model, deployment or external integrations and wants the docs brought in line.
-argument-hint: "[sections to update, e.g. 5 7 glossary - omit for all twelve]"
 ---
 
 # Update the arc42 architecture documentation
