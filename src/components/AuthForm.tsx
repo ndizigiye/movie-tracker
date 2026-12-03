@@ -1,17 +1,40 @@
 "use client";
 
-import { useState } from "react";
-import { getSupabase } from "@/lib/supabase";
+import { useEffect, useState } from "react";
+import { getSupabase, isProviderEnabled } from "@/lib/supabase";
+import { GoogleIcon } from "./Icons";
 
 type Mode = "sign-in" | "sign-up";
+
+/**
+ * Why a sign-in that left the site (Google, or an emailed link) failed. The
+ * auth server reports it in the address the visitor is sent back to.
+ */
+function redirectError(): string | null {
+  if (typeof window === "undefined") return null;
+  const { hash, search } = window.location;
+  for (const part of [hash.slice(1), search.slice(1)]) {
+    const params = new URLSearchParams(part);
+    const message = params.get("error_description") ?? params.get("error");
+    if (message) return message;
+  }
+  return null;
+}
 
 export function AuthForm() {
   const [mode, setMode] = useState<Mode>("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(redirectError);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Once shown, take the failure out of the address so a reload starts clean.
+  useEffect(() => {
+    if (redirectError()) {
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+    }
+  }, []);
 
   const supabase = getSupabase();
   if (!supabase) {
@@ -43,6 +66,31 @@ export function AuthForm() {
       if (failure) setError(failure.message);
       // No session means the project requires the address to be confirmed first.
       else if (!data.session) setNotice("Check your inbox to confirm your email, then sign in.");
+    }
+    setBusy(false);
+  }
+
+  async function continueWithGoogle() {
+    if (!supabase) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+
+    // Without this check, a project that has not enabled Google would strand
+    // the visitor on the auth server's raw error page.
+    if (!(await isProviderEnabled("google"))) {
+      setError("Google sign-in is not switched on for this site yet.");
+    } else {
+      // On success the browser leaves for Google and returns signed in.
+      const { error: failure } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin + window.location.pathname,
+          // Always offer the account chooser: households share a browser.
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (failure) setError(failure.message);
     }
     setBusy(false);
   }
@@ -115,6 +163,22 @@ export function AuthForm() {
         className="w-full rounded-md bg-accent py-2 text-sm font-semibold text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-50"
       >
         {busy ? "One moment…" : mode === "sign-in" ? "Sign in" : "Create account"}
+      </button>
+
+      <div className="flex items-center gap-3 text-xs text-muted">
+        <span className="h-px flex-1 bg-line" />
+        or
+        <span className="h-px flex-1 bg-line" />
+      </div>
+
+      <button
+        type="button"
+        onClick={continueWithGoogle}
+        disabled={busy}
+        className="flex w-full items-center justify-center gap-2.5 rounded-md border border-[#747775] bg-white py-2 text-sm font-medium text-[#1f1f1f] transition-opacity hover:opacity-90 disabled:opacity-50"
+      >
+        <GoogleIcon />
+        Continue with Google
       </button>
     </form>
   );

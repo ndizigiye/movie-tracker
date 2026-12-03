@@ -61,15 +61,38 @@ its owner:
 - `profiles` – country and the ids of the streaming services the user subscribes to
 - `watchlist_items` – one row per title, with status (`to_watch` / `watched`) and a favourite flag
 
-Sign-in is email and password. Two settings in the Supabase dashboard matter before other
-people can create accounts:
+Sign-in is email and password, or a Google account. Two settings in the Supabase dashboard
+matter before other people can create accounts:
 
-1. **Authentication → URL Configuration → Site URL**: set it to the deployed site's address, so
-   the confirmation link in the sign-up email leads back to the site.
+1. **Authentication → URL Configuration**: set **Site URL** to the deployed site's address and
+   add `https://<your-site>/**` to **Redirect URLs** (plus `http://localhost:3000/**` for local
+   development). Sign-up confirmation links and Google sign-in both send people back to an
+   address on this list; anything else falls back to the Site URL.
 2. **Sign-up emails**: Supabase's built-in email service only delivers to members of the
    Supabase organisation. For anyone else to sign up, either configure custom SMTP
    (Authentication → Emails), or turn off **Confirm email** (Authentication → Sign In / Providers →
    Email), which lets people sign up with an address they have not proven they own.
+
+### Google sign-in
+
+The **Continue with Google** button works once the Google provider is switched on; until then
+it tells the visitor that Google sign-in is not available.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/auth/clients), create an
+   OAuth client ID of type **Web application**.
+   - **Authorized JavaScript origins**: the site's address (and `http://localhost:3000` for
+     local development).
+   - **Authorized redirect URIs**: `https://<project-ref>.supabase.co/auth/v1/callback`. The
+     exact value is shown on the Supabase page in step 2.
+2. In Supabase, open **Authentication → Sign In / Providers → Google**, enable it, and paste
+   the client ID and client secret.
+3. Make sure the site's address is on the Redirect URLs list described above.
+
+While the Google app's audience is set to *Testing*, only the test users listed in the Google
+Cloud console can sign in; publish the app to open it to everyone.
+
+Someone who signs in with Google using the same address as their existing email-and-password
+account lands in that same account, so their watchlist carries over.
 
 ## Deploying
 
