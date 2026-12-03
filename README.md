@@ -100,9 +100,43 @@ account lands in that same account, so their watchlist carries over.
 Any host that runs Next.js works. Set the three environment variables above on the host, then
 update the Supabase Site URL as described.
 
+## End-to-end tests
+
+[Playwright](https://playwright.dev) tests in `e2e/` click through the main flows in a real
+browser: signing in and out, the watchlist, My services, Discover and the title pages.
+
+Once, after `npm install`, download the browser the tests drive:
+
+```bash
+npx playwright install chromium
+```
+
+Then run the tests:
+
+```bash
+npm run test:e2e
+```
+
+By default they run against the deployed site. Set `BASE_URL` to test another copy of the app,
+for example a preview deployment:
+
+```bash
+BASE_URL=https://my-preview.vercel.app npm run test:e2e
+```
+
+The tests need no account and never touch the real database: Supabase is replaced inside the
+test browser by an in-memory stand-in (`e2e/fixtures.js`) that knows one user. The catalogue is
+real, so the app under test must have `TMDB_API_KEY` set; the few tests that depend on
+which service carries which title pin that answer down, because it changes from week to week.
+Real sign-in, and the database's row level security, are therefore not covered.
+
+Useful variations: `npx playwright test e2e/watchlist.spec.js` runs one file, `--headed` shows
+the browser, and `--ui` opens Playwright's interactive runner.
+
 ## Project layout
 
 ```
+e2e/                     Playwright end-to-end tests and their fake Supabase
 src/app/                 pages and the /api catalogue routes
 src/components/          UI; AppProvider holds the session, profile and watchlist
 src/lib/catalog.ts       picks live TMDB data or the demo catalogue
