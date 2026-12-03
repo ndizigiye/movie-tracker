@@ -7,10 +7,12 @@ README's "Deploying" section says only that any host that runs Next.js works.
 This section therefore documents what the code requires of a host and of the
 services around it, and leaves the actual hosting setup as an open question.
 
-> **Open question:** Where does the deployed site run (provider, region,
-> address), and who operates it? Nothing in the repository identifies a host.
-> The `.vercel` entry in `.gitignore` is part of the stock Next.js ignore list
-> and is not evidence of a provider.
+> **Open question:** Where does the deployed site run (provider, region), and
+> who operates it? The only pointer in the repository is the address the
+> end-to-end suite targets by default, a `vercel.app` address in
+> `playwright.config.js`, which the README calls "the deployed site". No
+> provider configuration is checked in, and the `.vercel` entry in
+> `.gitignore` is part of the stock Next.js ignore list.
 
 ## 7.1 Infrastructure overview
 
@@ -140,10 +142,19 @@ spends the site's TMDB quota. See
 | Environment | How it is started | Address | Configuration source |
 | --- | --- | --- | --- |
 | Local development | `npm install`, then `npm run dev` | `http://localhost:3000` | `.env.local`, copied from `.env.example` (ignored by git) |
-| Deployed site | `npm run build`, then `npm run start`, on the application host | Not recorded in the repository | Environment variables set on the host |
+| Deployed site | `npm run build`, then `npm run start`, on the application host | The default `baseURL` in `playwright.config.js`; not recorded anywhere else | Environment variables set on the host |
 
-No staging, preview or test environment is defined, and there is no automated
+No staging or preview environment is defined, and there is no automated
 build, test or release pipeline. Deployment steps are manual.
+
+The end-to-end suite has no environment of its own. `npm run test:e2e` starts
+a Chromium browser on the machine where it is run and points it at the
+deployed site, or at the address in the `BASE_URL` variable, for example a
+local `npm run dev` or a preview deployment. The suite does not start the
+application itself. The application under test has to run in live mode and be
+built with the two Supabase variables; the Supabase project behind them is
+never contacted, because the test browser answers those requests itself. See
+[Cross-cutting Concepts](08-crosscutting-concepts.md#813-automated-testing).
 
 Independent of the environment, the application runs in one of two catalogue
 modes, chosen per request by the Catalogue (`src/lib/catalog.ts`) from the
@@ -159,7 +170,8 @@ presence of `TMDB_API_KEY`:
 > `http://localhost:3000` on one project's redirect list, which suggests a
 > single shared project, but the repository cannot confirm it.
 
-> **Open question:** Does the deployed site run in live or demo mode?
+> **Open question:** Does the deployed site run in live or demo mode? The
+> end-to-end suite, which targets it by default, expects live mode.
 
 ## 7.5 Configuration
 

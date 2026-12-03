@@ -3,7 +3,7 @@
 This directory describes the architecture of Movie Tracker, following the
 [arc42](https://arc42.org) template: one file per section.
 
-**Reflects commit `8b82336` (2026-12-03).** Facts were taken from the code at
+**Reflects commit `e0adc3e` (2026-12-03).** Facts were taken from the code at
 that commit. Goals, stakeholders and the reasons behind decisions were taken
 from the README, commit messages and code comments where those state them;
 everything else of that kind is marked in the text as an **Open question**
@@ -18,8 +18,8 @@ for a person to answer.
 | 5 | [Building Block View](05-building-block-view.md) | The building blocks, their responsibilities, and where each one lives and runs |
 | 6 | [Runtime View](06-runtime-view.md) | Six scenarios as sequence diagrams, from opening the app to playing a trailer |
 | 7 | [Deployment View](07-deployment-view.md) | What the code requires of a host, the environments and the configuration |
-| 8 | [Cross-cutting Concepts](08-crosscutting-concepts.md) | Domain model, authorisation, optimistic writes, caching, error handling and more |
-| 9 | [Architecture Decisions](09-architecture-decisions.md) | Ten decision records reconstructed from the code and its history |
+| 8 | [Cross-cutting Concepts](08-crosscutting-concepts.md) | Domain model, authorisation, optimistic writes, caching, error handling, automated testing and more |
+| 9 | [Architecture Decisions](09-architecture-decisions.md) | Eleven decision records reconstructed from the code and its history |
 | 10 | [Quality Requirements](10-quality-requirements.md) | The quality goals as a quality tree and testable scenarios |
 | 11 | [Risks and Technical Debt](11-risks-and-technical-debt.md) | Known risks and debts in priority order, each with its evidence |
 | 12 | [Glossary](12-glossary.md) | Domain and technical terms, with the names used in code and interface |

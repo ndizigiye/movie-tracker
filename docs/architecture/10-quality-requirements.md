@@ -135,8 +135,17 @@ soon as the page shows them.
 
 ## Not specified
 
-The repository holds no tests, no continuous integration and no monitoring,
-so none of the scenarios above is checked automatically; see
+The repository holds no continuous integration and no monitoring, so none of
+the scenarios above is checked automatically on a change. The end-to-end suite
+(`e2e/`, run by hand, see
+[Cross-cutting Concepts](08-crosscutting-concepts.md#813-automated-testing))
+exercises the browser side of some of them against a fake Supabase: I-2 (a
+failed write is reported and undone), O-3, O-4, T-1, the "not found" outcome
+of R-3 on the title page, and the return to the sign-in screen in P-3. It
+cannot check the scenarios that rest on the real database, on server
+behaviour or on an application configured differently: P-1, P-2, I-3, C-1,
+C-2, O-1, O-2, R-1, R-2 and E-1. No test asserts the remaining ones (I-1,
+T-2, E-2, E-3). See
 [Risks and Technical Debt](11-risks-and-technical-debt.md). Many controls in
 `src/components/` carry ARIA state and labels, but no accessibility target is
 stated.

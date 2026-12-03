@@ -12,8 +12,8 @@ the priority labels are an assessment made from that evidence.
 | # | Item | Kind | Priority |
 | --- | --- | --- | --- |
 | 1 | [Catalogue API is open to anyone and not rate limited](#1-catalogue-api-is-open-to-anyone-and-not-rate-limited) | Risk | High |
-| 2 | [No automated tests and no CI](#2-no-automated-tests-and-no-ci) | Debt | High |
-| 3 | [The environment cannot be reproduced from the repository](#3-the-environment-cannot-be-reproduced-from-the-repository) | Risk | High |
+| 2 | [The environment cannot be reproduced from the repository](#2-the-environment-cannot-be-reproduced-from-the-repository) | Risk | High |
+| 3 | [Automated tests cover the browser flows only, and nothing runs them](#3-automated-tests-cover-the-browser-flows-only-and-nothing-runs-them) | Debt | Medium |
 | 4 | [TMDB is the only live data source, and its failures are partly hidden](#4-tmdb-is-the-only-live-data-source-and-its-failures-are-partly-hidden) | Risk | Medium |
 | 5 | [Row level security is the only access control](#5-row-level-security-is-the-only-access-control) | Risk | Medium |
 | 6 | [New framework features and an undeclared Node.js version](#6-new-framework-features-and-an-undeclared-nodejs-version) | Risk | Medium |
@@ -53,25 +53,7 @@ region reduced to two letters), and caching of TMDB results for hours or days.
 Not in place: verifying the Supabase session on the server, rate limiting, or a
 cap on concurrent upstream requests.
 
-## 2. No automated tests and no CI
-
-**Evidence.** The repository has no test files, no test runner in
-`package.json`, and no CI configuration. The only checks are `npm run lint` and
-whatever `npm run build` reports, both run by hand.
-
-**Consequence.** Regressions are found only by using the app. The parts with
-the most logic and the least visibility when they break are the ordered write
-queue with its rollback in `src/components/AppProvider.tsx`, the split into
-"ready to watch" and "not on your services" in
-`src/components/WatchlistView.tsx`, trailer selection and response mapping in
-`src/lib/tmdb.ts`, and request parsing in `src/lib/api-params.ts`.
-
-**Mitigation.** TypeScript runs in `strict` mode (`tsconfig.json`). Several of
-these parts are pure functions (`src/lib/api-params.ts`, `src/lib/regions.ts`,
-`src/lib/sample-data.ts`) and could be tested without a browser or network; the
-Demo Catalogue gives the Catalogue API a deterministic data source for tests.
-
-## 3. The environment cannot be reproduced from the repository
+## 2. The environment cannot be reproduced from the repository
 
 **Evidence.** A working installation depends on steps that exist only as prose
 in the README or not at all:
@@ -96,6 +78,46 @@ into a readable message.
 
 > **Open question:** How is the migration applied to the Supabase project, and
 > is the live schema known to match `supabase/migrations/`?
+
+## 3. Automated tests cover the browser flows only, and nothing runs them
+
+**Evidence.** The only automated tests are the end-to-end suite in `e2e/`,
+described in
+[Cross-cutting Concepts](08-crosscutting-concepts.md#813-automated-testing).
+There is no CI configuration: the suite, `npm run lint` and `npm run build`
+are all run by hand. There are no unit tests. The suite answers every Supabase
+request from a fake kept in `e2e/fixtures.js`, uses live TMDB data, and
+targets the deployed site unless told otherwise (`playwright.config.js`).
+
+**Consequence.**
+
+- A regression is caught only when someone runs the suite. With the default
+  target that is after the change has been deployed, because the suite tests
+  the deployed build and not the checkout.
+- Real sign-in, the Database Schema and its row level security policies
+  (item 5) are outside the suite. The fake repeats by hand what the schema
+  does, so the two can drift apart and a test can pass on behaviour the real
+  database does not have.
+- The catalogue is live, so a test can fail because TMDB is unavailable or its
+  data has changed, not because the code has. A run against the deployed site
+  also spends that site's TMDB allowance (item 1).
+- Some of the logic with the least visibility when it breaks has no direct
+  test: the ordering of the write queue in `src/components/AppProvider.tsx`
+  (only its rollback after a failed write is exercised), trailer selection
+  and response mapping in `src/lib/tmdb.ts`, request parsing in
+  `src/lib/api-params.ts`, the handling of TMDB failures, and the Demo
+  Catalogue.
+
+**Mitigation.** In place: TypeScript runs in `strict` mode (`tsconfig.json`).
+The suite covers the main flows of all four pages, including the split into
+"ready to watch" and "not on your services" and the rollback of a failed
+write, and fixes the availability answer where a test depends on it.
+`playwright.config.js` already carries settings for a CI run (retries, a
+report), although no pipeline exists. Not in place: a pipeline that runs lint,
+build and the suite against a build of the change; unit tests for the pure
+functions (`src/lib/api-params.ts`, `src/lib/regions.ts`,
+`src/lib/sample-data.ts`), which need neither a browser nor a network; and any
+test of the policies against a real database.
 
 ## 4. TMDB is the only live data source, and its failures are partly hidden
 
@@ -139,7 +161,7 @@ code sits between the browser and the database. The two policies in
 
 **Consequence.** A mistake in a policy, or a table added later without row
 level security and a policy, exposes data to every holder of the public key,
-and no application code would catch it. Nothing tests the policies (item 2).
+and no application code would catch it. Nothing tests the policies (item 3).
 
 **Mitigation.** In place: both tables have row level security enabled with an
 owner-only policy for all operations, limited to authenticated users.

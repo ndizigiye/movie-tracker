@@ -2,8 +2,8 @@
 
 The approaches below apply across several building blocks. The building blocks
 themselves are described in the [Building Block View](05-building-block-view.md).
-Automated testing and monitoring are not covered because the code base has no
-approach for them; see [Risks and Technical Debt](11-risks-and-technical-debt.md).
+Monitoring is not covered because the code base has no approach for it; see
+[Risks and Technical Debt](11-risks-and-technical-debt.md).
 
 ## 8.1 Domain model
 
@@ -293,3 +293,79 @@ components. Catalogue texts are requested from TMDB in a fixed language
   reason (`eslint.config.mjs`). The address builders are in `src/lib/api.ts`.
 - **Icons.** Icons are inline SVG components in `src/components/Icons.tsx`; no
   icon library is used.
+
+## 8.13 Automated testing
+
+The repository has one kind of automated test: an end-to-end suite in `e2e/`,
+written with Playwright and run by hand with `npm run test:e2e`. There are no
+unit or component tests and nothing runs the suite automatically. How to run it
+is in the README; which address it targets is in the
+[Deployment View](07-deployment-view.md).
+
+The suite drives the real application in a real browser and replaces only the
+services that hold or identify a user:
+
+```mermaid
+flowchart LR
+  subgraph runner["Playwright test run"]
+    specs["Spec files<br/>e2e/*.spec.js"]
+    fake["Fake Supabase<br/>e2e/fixtures.js"]
+    subgraph chromium["Chromium"]
+      ui["Pages, UI Components,<br/>AppProvider, Supabase Client"]
+    end
+  end
+  app["Application under test<br/>Pages and Catalogue API"]
+  tmdb["TMDB"]
+  supabase["Supabase"]
+  youtube["YouTube"]
+
+  specs -- "clicks and reads the page" --> ui
+  ui -- "pages, /api/*" --> app
+  app -- "live catalogue data" --> tmdb
+  ui -- "/auth/v1, /rest/v1" --> fake
+  ui -. "never reached" .-> supabase
+  ui -. "answered empty" .-> youtube
+```
+
+| Part | In a test run |
+| --- | --- |
+| Pages, UI Components, AppProvider, API Client, Supabase Client | Real, as served by the application under test. The Supabase SDK itself runs unchanged; only its network requests are answered elsewhere. |
+| Catalogue API, Catalogue, TMDB Client, TMDB | Real, with live data. Tests refer to long-established titles by their TMDB ids. Where a test depends on which service carries which title, it replaces that one Catalogue API response with a fixed one, because real availability changes from week to week. |
+| Supabase (sign-in and database) | Replaced. Every request the browser sends to an address containing `/auth/v1/` or `/rest/v1/` is intercepted and answered by the Fake Supabase, so no account is needed and the real database is never read or written. |
+| Google | Not contacted. The fake answers the request that would start the redirect to Google with a placeholder page; the round trip back is not exercised. |
+| YouTube | Requests are answered with an empty page. The trailer test checks that the player is asked for only after play is pressed, and from which address. |
+
+The Fake Supabase (`FakeSupabase` in `e2e/fixtures.js`) knows one user and
+keeps that user's profile and watchlist in memory. A test can give it a
+starting state, tell it to fail the next writes, and inspect both the stored
+rows and the requests it received. It reproduces by hand the parts of the
+Database Schema the application relies on, such as rejecting a second row for
+the same title.
+
+Conventions the spec files follow:
+
+- **One fake per test.** Each test gets its own Fake Supabase and browser
+  context, so tests share no state and run in parallel.
+- **Through the interface.** Tests sign in through the sign-in form and find
+  elements by role, label and visible text, so they are tied to the wording of
+  the interface and not to component structure.
+- **One file per area.** Sign-in and sign-out, the watchlist, My services,
+  Discover and the title page each have a spec file; shared helpers live in
+  `e2e/fixtures.js`.
+
+What the suite does not cover:
+
+- Real sign-in: checking a password, the email confirmation, and the Google
+  round trip.
+- Real persistence, and with it the Database Schema: its constraints and its
+  row level security policies are never executed. A change to the schema that
+  the fake does not mirror goes unnoticed.
+- The server-side failure paths (TMDB unavailable, a failed lookup) and the
+  Demo Catalogue, since the application under test runs with live data.
+- Browsers other than Chromium. One test checks the watchlist at a phone-sized
+  viewport.
+- By default, the checked-out code: the suite tests whatever is deployed at the
+  target address unless `BASE_URL` points at a locally started copy.
+
+The resulting gaps are assessed in
+[Risks and Technical Debt](11-risks-and-technical-debt.md).

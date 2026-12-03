@@ -21,9 +21,10 @@ stays, its status becomes *superseded*, and a new record is added.
 | [ADR-8](#adr-8-artwork-comes-straight-from-tmdbs-image-cdn) | Artwork comes straight from TMDB's image CDN | Accepted |
 | [ADR-9](#adr-9-google-sign-in-through-supabase) | Google sign-in through Supabase | Accepted |
 | [ADR-10](#adr-10-youtube-trailers-that-load-only-on-play) | YouTube trailers that load only on play | Accepted |
+| [ADR-11](#adr-11-end-to-end-tests-against-the-running-application-with-supabase-faked-in-the-browser) | End-to-end tests against the running application, with Supabase faked in the browser | Accepted |
 
 ADR-1 to ADR-8 date from the commit that built the application (`13bd7b5`).
-ADR-9 and ADR-10 came with later features.
+ADR-9 and ADR-10 came with later features, ADR-11 with the end-to-end suite.
 
 ## ADR-1: Supabase from the browser, with row level security as the access boundary
 
@@ -320,6 +321,42 @@ from YouTube's no-cookie domain, "which sets no cookies until playback starts"
 **Source:** commit `df3205c` (closes #7), `src/lib/tmdb.ts`,
 `src/components/Trailers.tsx`, `src/lib/api.ts`.
 
+## ADR-11: End-to-end tests against the running application, with Supabase faked in the browser
+
+**Status:** Accepted
+
+**Context.** The repository had no automated tests. Every page is behind
+sign-in, and user data goes from the browser straight to Supabase (ADR-1), so
+a test that uses the real service needs an account and writes to a real
+database.
+
+**Decision.** A Playwright suite in `e2e/` drives the application in a
+browser. Inside that browser every request to Supabase is answered by an
+in-memory fake, "so the tests need no account and never write to the real
+database" (commit message). The Catalogue API and TMDB behind it stay real;
+tests that depend on which service carries which title replace that one
+answer: "Real availability changes from week to week" (`e2e/fixtures.js`).
+The suite runs against the deployed site unless
+`BASE_URL` names another address.
+
+**Consequences.**
+
+- The suite needs no test account, no secrets and no clean-up, and its tests
+  run in parallel without affecting each other.
+- The access boundary of ADR-1, the row level security policies, is outside
+  the suite, and so is real sign-in.
+- The fake has to be kept in step with the Database Schema by hand.
+- The tests depend on live TMDB data and on the target running in live mode.
+- By default the suite tests what is deployed, not the checkout.
+
+How the suite is built is described in
+[Cross-cutting Concepts](08-crosscutting-concepts.md#813-automated-testing);
+the gaps are assessed in
+[Risks and Technical Debt](11-risks-and-technical-debt.md).
+
+**Source:** commit `e0adc3e`, `playwright.config.js`, `e2e/fixtures.js`,
+README ("End-to-end tests").
+
 ## Open questions
 
 > **Open question:** Why Next.js and Supabase? The framework and the backend
@@ -337,3 +374,8 @@ from YouTube's no-cookie domain, "which sets no cookies until playback starts"
 > **Open question:** Are ADR-5 and ADR-6 deliberate choices (availability never
 > stored; a copy of the title in each watchlist row) or simply the first
 > implementation? Their reasons are not recorded.
+
+> **Open question:** Why does the end-to-end suite (ADR-11) target the
+> deployed site by default instead of starting the application from the
+> checkout, and is it meant to run in a pipeline? `playwright.config.js`
+> carries settings for a CI run, but no pipeline exists.

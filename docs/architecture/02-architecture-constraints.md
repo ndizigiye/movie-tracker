@@ -24,6 +24,7 @@ technologies were picked is recorded in
 | Supabase for sign-in and storage | `@supabase/supabase-js` ^2.120.0, `src/lib/supabase.ts`, `supabase/migrations/` | The only Supabase credentials in the configuration are the public project URL and publishable key, used by the Supabase Client in the browser. The application has no privileged database access, so every access rule has to be a row level security policy in the Database Schema. |
 | TMDB API as the only live catalogue source | `src/lib/tmdb.ts`, `.env.example` (`TMDB_API_KEY`) | The key is read on the server only. The browser gets catalogue data through the Catalogue API and loads artwork directly from TMDB's image host. Without a key the Catalogue falls back to the Demo Catalogue. |
 | Schema changes are SQL migrations | `supabase/migrations/` | The Database Schema is changed by adding a migration file, not by editing tables by hand. |
+| Playwright for end-to-end tests | `@playwright/test` ^1.63.0 (development dependency), `playwright.config.js`, `e2e/` | The tests are plain JavaScript and run in Chromium only. The browser is not installed by `npm install`; it is downloaded once with `npx playwright install chromium`. See [Cross-cutting Concepts](08-crosscutting-concepts.md#813-automated-testing). |
 
 Configuration variables and what a host must provide are described in the
 [Deployment View](07-deployment-view.md).
@@ -35,9 +36,10 @@ What the repository shows:
 - **Team.** The git history shows one maintainer account. Feature commits are
   authored by an AI coding agent on branches and merged by the maintainer
   through pull requests.
-- **Process.** There is no CI configuration, no automated test suite and no
-  formatter configuration. `npm run lint` and `npm run build` are the only
-  checks, and nothing runs them automatically.
+- **Process.** There is no CI configuration, no unit test suite and no
+  formatter configuration. The checks are `npm run lint`, `npm run build` and
+  the end-to-end suite (`npm run test:e2e`), and nothing runs them
+  automatically.
 - **Hosting.** No deployment configuration is checked in. The README states
   that any host that runs Next.js works.
 

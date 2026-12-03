@@ -101,8 +101,11 @@ Things to know about the dependencies:
 Not building blocks, but part of the repository: the configuration files in
 the root (`next.config.ts`, `tsconfig.json`, `eslint.config.mjs`,
 `.env.example`), described in [Deployment View](07-deployment-view.md) and
-[Architecture Constraints](02-architecture-constraints.md); and
-`.claude/skills/update-arc42/`, the tooling that maintains this documentation.
+[Architecture Constraints](02-architecture-constraints.md); the end-to-end
+suite in `e2e/` with its `playwright.config.js`, described in
+[Cross-cutting Concepts](08-crosscutting-concepts.md#813-automated-testing);
+and `.claude/skills/update-arc42/`, the tooling that maintains this
+documentation.
 
 ## 5.2 Level 2: UI Components
 
