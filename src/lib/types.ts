@@ -23,6 +23,12 @@ export interface TitleSummary {
   providerIds: number[];
 }
 
+export interface Trailer {
+  /** YouTube video id. */
+  key: string;
+  name: string;
+}
+
 export interface TitleDetails extends TitleSummary {
   backdropPath: string | null;
   tagline: string | null;
@@ -32,6 +38,8 @@ export interface TitleDetails extends TitleSummary {
   offers: { stream: Provider[]; rent: Provider[]; buy: Provider[] };
   /** Page listing every way to watch the title in the region. */
   watchLink: string | null;
+  /** Trailers on YouTube, best first; empty when none are known. */
+  trailers: Trailer[];
 }
 
 export type WatchStatus = "to_watch" | "watched";

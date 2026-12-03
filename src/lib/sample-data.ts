@@ -194,6 +194,7 @@ export function sampleTitle(mediaType: MediaType, id: number): TitleDetails | nu
       buy: [],
     },
     watchLink: null,
+    trailers: [],
   };
 }
 

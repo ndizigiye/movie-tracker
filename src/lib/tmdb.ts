@@ -1,5 +1,5 @@
 import { cacheLife } from "next/cache";
-import type { MediaType, Provider, TitleDetails, TitleSummary } from "./types";
+import type { MediaType, Provider, TitleDetails, TitleSummary, Trailer } from "./types";
 
 /**
  * Server-only TMDB client. Streaming availability comes from TMDB's
@@ -56,6 +56,15 @@ interface TmdbListItem {
   vote_count?: number;
 }
 
+interface TmdbVideo {
+  key: string;
+  name: string;
+  site: string;
+  type: string;
+  official?: boolean;
+  published_at?: string;
+}
+
 interface TmdbDetails extends TmdbListItem {
   backdrop_path?: string | null;
   tagline?: string;
@@ -63,6 +72,7 @@ interface TmdbDetails extends TmdbListItem {
   runtime?: number | null;
   number_of_seasons?: number;
   "watch/providers"?: { results?: Record<string, TmdbRegionOffers> };
+  videos?: { results?: TmdbVideo[] };
 }
 
 const toProvider = (p: TmdbProvider): Provider => ({
@@ -82,6 +92,29 @@ function uniqueProviders(...lists: (TmdbProvider[] | undefined)[]): Provider[] {
 /** Included with a subscription, free, or free with ads: anything not paid per title. */
 const streamable = (offers: TmdbRegionOffers | undefined) =>
   uniqueProviders(offers?.flatrate, offers?.free, offers?.ads);
+
+const MAX_TRAILERS = 4;
+
+/**
+ * The title's YouTube trailers, or its teasers when it has no full trailer.
+ * Official uploads come first, then oldest first: that puts a film's main
+ * trailer ahead of its later cuts, and a series' first season ahead of
+ * trailers that give away later ones.
+ */
+function pickTrailers(videos: TmdbVideo[] | undefined): Trailer[] {
+  // The key ends up in an embed URL, so only accept the shape of a YouTube id.
+  const playable = (videos ?? []).filter((v) => v.site === "YouTube" && /^[\w-]{6,20}$/.test(v.key));
+  const ofType = (type: string) => playable.filter((v) => v.type === type);
+  const chosen = ofType("Trailer").length ? ofType("Trailer") : ofType("Teaser");
+  return chosen
+    .sort(
+      (a, b) =>
+        Number(b.official ?? false) - Number(a.official ?? false) ||
+        (a.published_at ?? "").localeCompare(b.published_at ?? ""),
+    )
+    .slice(0, MAX_TRAILERS)
+    .map((v) => ({ key: v.key, name: v.name || "Trailer" }));
+}
 
 function toSummary(item: TmdbListItem, mediaType: MediaType, providerIds: number[]): TitleSummary {
   const date = mediaType === "movie" ? item.release_date : item.first_air_date;
@@ -190,7 +223,9 @@ export async function tmdbTitle(mediaType: MediaType, id: number, region: string
   try {
     data = await tmdb<TmdbDetails>(`/${mediaType}/${id}`, {
       language: LANGUAGE,
-      append_to_response: "watch/providers",
+      append_to_response: "watch/providers,videos",
+      // Videos without a language are usually dialogue-free teasers; keep them.
+      include_video_language: "en,null",
     });
   } catch (error) {
     if (error instanceof Error && error.message.includes(" 404 ")) return null;
@@ -207,5 +242,6 @@ export async function tmdbTitle(mediaType: MediaType, id: number, region: string
     seasons: mediaType === "tv" ? (data.number_of_seasons ?? null) : null,
     offers: { stream, rent: uniqueProviders(offers?.rent), buy: uniqueProviders(offers?.buy) },
     watchLink: offers?.link ?? null,
+    trailers: pickTrailers(data.videos?.results),
   };
 }

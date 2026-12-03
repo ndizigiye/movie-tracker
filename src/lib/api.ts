@@ -50,3 +50,12 @@ export const posterUrl = (path: string, size: "w185" | "w342" | "w500" = "w342")
 export const backdropUrl = (path: string) => `https://image.tmdb.org/t/p/w1280${path}`;
 
 export const logoUrl = (path: string) => `https://image.tmdb.org/t/p/w92${path}`;
+
+/** Still frame for a YouTube video; this size exists for every video. */
+export const trailerThumbUrl = (key: string) => `https://i.ytimg.com/vi/${key}/hqdefault.jpg`;
+
+/** Player on YouTube's no-cookie domain, which sets no cookies until playback starts. */
+export const trailerEmbedUrl = (key: string) =>
+  `https://www.youtube-nocookie.com/embed/${key}?autoplay=1&rel=0`;
+
+export const trailerWatchUrl = (key: string) => `https://www.youtube.com/watch?v=${key}`;
